@@ -53,7 +53,9 @@ export const applyApplication = async (data) => {
     const applications = [];
 
     for (const student of students) {
-      // 1. Check duplicate applicant
+      // =========================================
+      // 1. CHECK DUPLICATE APPLICANT
+      // =========================================
       const checkDuplicate = await trx
         .selectFrom("applicant_info")
         .select(["applicant_info_id"])
@@ -67,7 +69,9 @@ export const applyApplication = async (data) => {
         throw new Error("Applicant already exists.");
       }
 
-      // 2. Create applicant address
+      // =========================================
+      // 2. CREATE APPLICANT ADDRESS
+      // =========================================
       const address = await trx
         .insertInto("applicant_address")
         .values({
@@ -81,7 +85,9 @@ export const applyApplication = async (data) => {
 
       const address_id = Number(address.insertId);
 
-      // 3. Create applicant information
+      // =========================================
+      // 3. CREATE APPLICANT INFORMATION
+      // =========================================
       const info = await trx
         .insertInto("applicant_info")
         .values({
@@ -101,7 +107,9 @@ export const applyApplication = async (data) => {
 
       const info_id = Number(info.insertId);
 
-      // 4. Create application
+      // =========================================
+      // 4. CREATE APPLICATION
+      // =========================================
       const appNo = await ng.applicationNo(trx);
 
       const application = await trx
@@ -120,7 +128,9 @@ export const applyApplication = async (data) => {
 
       const application_id = Number(application.insertId);
 
-      // 5. Process parent information
+      // =========================================
+      // 5. PREPARE PARENT AND GUARDIAN DATA
+      // =========================================
       const parents = Array.isArray(student.parents)
         ? student.parents.filter((parent) => {
             return (
@@ -131,27 +141,44 @@ export const applyApplication = async (data) => {
           })
         : [];
 
-      for (const parent of parents) {
+      const guardianSameAs = student.guardian_same_as?.trim().toLowerCase();
+
+      // Keep track of parent profiles already linked
+      // to this particular application.
+      const linkedParents = new Map();
+
+      // Keep track of parent profiles resolved by email
+      // during this application's processing.
+      const resolvedParents = new Map();
+
+      // =========================================
+      // 6. HELPER: FIND OR CREATE PARENT PROFILE
+      // =========================================
+      const getOrCreateParent = async (parent) => {
         const parentEmail = parent.p_email?.trim().toLowerCase() || null;
+
+        // Reuse a parent already processed in this application.
+        if (parentEmail && resolvedParents.has(parentEmail)) {
+          return resolvedParents.get(parentEmail);
+        }
 
         let parent_id;
 
-        // 6. Look for an existing parent profile using email.
-        let existingParent = null;
-
+        // Search existing parent profile by email.
         if (parentEmail) {
-          existingParent = await trx
+          const existingParent = await trx
             .selectFrom("parent_info")
             .select(["parent_info_id", "user_id"])
             .where(sql`LOWER(TRIM(email))`, "=", parentEmail)
             .executeTakeFirst();
+
+          if (existingParent) {
+            parent_id = existingParent.parent_info_id;
+          }
         }
 
-        if (existingParent) {
-          // Reuse the existing parent profile.
-          parent_id = existingParent.parent_info_id;
-        } else {
-          // 7. Create a new parent profile only if none exists.
+        // Create a new parent profile if none exists.
+        if (!parent_id) {
           const parentInfo = await trx
             .insertInto("parent_info")
             .values({
@@ -167,17 +194,104 @@ export const applyApplication = async (data) => {
           parent_id = Number(parentInfo.insertId);
         }
 
-        // 8. Link parent profile to this application.
-        await trx
+        if (parentEmail) {
+          resolvedParents.set(parentEmail, parent_id);
+        }
+
+        return parent_id;
+      };
+
+      // =========================================
+      // 7. HELPER: LINK PARENT TO APPLICATION
+      // =========================================
+      const linkParent = async (
+        parent,
+        relationshipType,
+        isGuardian = false,
+      ) => {
+        const parent_id = await getOrCreateParent(parent);
+
+        // Check whether this parent is already linked
+        // to the current application.
+        if (linkedParents.has(parent_id)) {
+          // If the same person is also the guardian,
+          // update the existing link instead of inserting
+          // a duplicate applicant_parent record.
+          if (isGuardian) {
+            await trx
+              .updateTable("applicant_parent")
+              .set({
+                is_guardian: 1,
+              })
+              .where("app_parent_id", "=", linkedParents.get(parent_id))
+              .execute();
+          }
+
+          return parent_id;
+        }
+
+        // Create one parent-application relationship.
+        const parentLink = await trx
           .insertInto("applicant_parent")
           .values({
             application_id,
             parent_info_id: parent_id,
-            relationship_type: parent.relationship_type,
-            will_receive_account: parent.will_receive_account,
+            relationship_type: relationshipType,
+            will_receive_account: Number(parent.will_receive_account ?? 0),
+            is_guardian: isGuardian ? 1 : 0,
           })
           .executeTakeFirst();
+
+        linkedParents.set(parent_id, Number(parentLink.insertId));
+
+        return parent_id;
+      };
+
+      // =========================================
+      // 8. PROCESS MOTHER AND FATHER
+      // =========================================
+      for (const parent of parents) {
+        const relationshipType = parent.relationship_type;
+
+        const isGuardian =
+          guardianSameAs === relationshipType?.trim().toLowerCase();
+
+        await linkParent(parent, relationshipType, isGuardian);
       }
+
+      // =========================================
+      // 9. PROCESS SEPARATE GUARDIAN
+      // =========================================
+      if (guardianSameAs === "other") {
+        const guardian = student.guardian;
+
+        if (
+          !guardian ||
+          !guardian.p_first_name?.trim() ||
+          !guardian.p_last_name?.trim()
+        ) {
+          throw new Error("Please provide the guardian's first and last name.");
+        }
+
+        await linkParent(guardian, "Other", true);
+      }
+
+      // =========================================
+      // 10. VALIDATE SELECTED GUARDIAN
+      // =========================================
+      if (guardianSameAs === "mother" || guardianSameAs === "father") {
+        const guardianExists = parents.some(
+          (parent) =>
+            parent.relationship_type?.trim().toLowerCase() === guardianSameAs,
+        );
+
+        if (!guardianExists) {
+          throw new Error(
+            `The selected guardian (${guardianSameAs}) was not provided in the parent information.`,
+          );
+        }
+      }
+
       applications.push({
         application_id,
         application_no: appNo,
@@ -956,6 +1070,7 @@ export const rejectApprovedApplicant = async (data, user_id) => {
       .values({
         app_approval_id: data.app_approval_id,
         sub_status: "rejected",
+        rejected_at: new Date(),
         rejection_reason_id: data.rejection_reason_id,
       })
       .executeTakeFirst();

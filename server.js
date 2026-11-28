@@ -23,6 +23,10 @@ import dash from "./routes/dashboardRoutes.js";
 import logs from "./routes/activityLogsRoute.js";
 import inq from "./routes/guestInquiryRoute.js";
 import fp from "./routes/forgotPasswordRoute.js";
+import { startRejectedApplicantCleanup } from "./middleware/rejectedApplicantCleanup.js";
+
+startRejectedApplicantCleanup();
+
 dotenv.config();
 
 console.log("Starting server...");
