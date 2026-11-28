@@ -726,6 +726,7 @@ export const promoteStudents = async (
   target_sy_grade_level_id = Number(target_sy_grade_level_id);
 
   return await db.transaction().execute(async (trx) => {
+    // 1. Retrieve target school year and grade level.
     const target = await trx
       .selectFrom("schoolyears_gradelevels as sgl")
       .innerJoin(
@@ -743,6 +744,7 @@ export const promoteStudents = async (
         "sgl.school_year_id",
         "sgl.grade_level_id",
         "gl.grade_level_name",
+        "gl.grade_level_order",
         "sy.start_date",
         "sy.end_date",
       ])
@@ -755,7 +757,9 @@ export const promoteStudents = async (
       throw new Error("Target school year and grade level are not available.");
     }
 
+    // 2. Process each selected student.
     for (const stu_id of student_ids) {
+      // Retrieve student.
       const student = await trx
         .selectFrom("students")
         .select(["stu_id", "stu_status", "current_grade_level_id"])
@@ -770,14 +774,7 @@ export const promoteStudents = async (
         throw new Error(`Student ${stu_id} is not active.`);
       }
 
-      if (
-        Number(student.current_grade_level_id) === Number(target.grade_level_id)
-      ) {
-        throw new Error(
-          `Student ${stu_id} is already in the target grade level.`,
-        );
-      }
-
+      // 3. Retrieve student's current enrollment and grade progression.
       const currentEnrollment = await trx
         .selectFrom("enrollment as e")
         .innerJoin(
@@ -785,11 +782,18 @@ export const promoteStudents = async (
           "e.sy_grade_level_id",
           "sgl.sy_grade_level_id",
         )
+        .innerJoin(
+          "grade_levels as gl",
+          "sgl.grade_level_id",
+          "gl.grade_level_id",
+        )
         .select([
           "e.enrollment_id",
           "e.sy_grade_level_id",
           "e.enr_status",
           "sgl.grade_level_id",
+          "gl.grade_level_name",
+          "gl.grade_level_order",
         ])
         .where("e.stu_id", "=", stu_id)
         .where("e.enr_status", "=", "enrolled")
@@ -802,6 +806,43 @@ export const promoteStudents = async (
         );
       }
 
+      // 4. Verify student's current grade level is consistent.
+      if (
+        Number(student.current_grade_level_id) !==
+        Number(currentEnrollment.grade_level_id)
+      ) {
+        throw new Error(
+          `Student ${stu_id} has an inconsistent current grade level and enrollment.`,
+        );
+      }
+
+      // 5. Find the immediate next grade level.
+      const nextGradeLevel = await trx
+        .selectFrom("grade_levels")
+        .select(["grade_level_id", "grade_level_name", "grade_level_order"])
+        .where(
+          "grade_level_order",
+          "=",
+          Number(currentEnrollment.grade_level_order) + 1,
+        )
+        .executeTakeFirst();
+
+      if (!nextGradeLevel) {
+        throw new Error(
+          `Student ${stu_id} is already in the highest available grade level.`,
+        );
+      }
+
+      // 6. Only allow promotion to the immediate next grade.
+      if (
+        Number(target.grade_level_id) !== Number(nextGradeLevel.grade_level_id)
+      ) {
+        throw new Error(
+          `Student ${stu_id} can only be promoted from ${currentEnrollment.grade_level_name} to ${nextGradeLevel.grade_level_name}.`,
+        );
+      }
+
+      // 7. Prevent duplicate enrollment in the target school year.
       const existingTargetEnrollment = await trx
         .selectFrom("enrollment")
         .select("enrollment_id")
@@ -815,6 +856,7 @@ export const promoteStudents = async (
         );
       }
 
+      // 8. Update previous enrollment.
       await trx
         .updateTable("enrollment")
         .set({
@@ -824,12 +866,16 @@ export const promoteStudents = async (
         .where("enrollment_id", "=", currentEnrollment.enrollment_id)
         .execute();
 
+      // 9. Update student's current grade level.
       await trx
         .updateTable("students")
-        .set({ current_grade_level_id: target.grade_level_id })
+        .set({
+          current_grade_level_id: target.grade_level_id,
+        })
         .where("stu_id", "=", stu_id)
         .execute();
 
+      // 10. Create new enrollment.
       await trx
         .insertInto("enrollment")
         .values({
@@ -843,9 +889,11 @@ export const promoteStudents = async (
         .execute();
     }
 
+    // 11. Generate school-year label.
     const startYear = new Date(target.start_date).getUTCFullYear();
     const endYear = new Date(target.end_date).getUTCFullYear();
 
+    // 12. Log activity.
     await logAdminActivity(
       {
         user_id: promoted_by,

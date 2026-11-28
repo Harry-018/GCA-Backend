@@ -85,7 +85,19 @@ export const getSchoolYearInfo = async (school_year_id) => {
 
 export const createSchoolYear = async (data, user_id) => {
   return await db.transaction().execute(async (trx) => {
-    // 1. Create school year.
+    // 1. Prevent duplicate school years.
+    const existingSchoolYear = await trx
+      .selectFrom("school_years")
+      .select("school_year_id")
+      .where("start_date", "=", data.start_date)
+      .where("end_date", "=", data.end_date)
+      .executeTakeFirst();
+
+    if (existingSchoolYear) {
+      throw new Error("This school year already exists.");
+    }
+
+    // 2. Create school year.
     const result = await trx
       .insertInto("school_years")
       .values({
@@ -98,13 +110,13 @@ export const createSchoolYear = async (data, user_id) => {
 
     const school_year_id = Number(result.insertId);
 
-    // 2. Get all master grade levels.
+    // 3. Get all master grade levels.
     const gradeLevels = await trx
       .selectFrom("grade_levels")
       .select("grade_level_id")
       .execute();
 
-    // 3. Automatically assign all grade levels to the new school year.
+    // 4. Automatically assign all grade levels.
     if (gradeLevels.length > 0) {
       await trx
         .insertInto("schoolyears_gradelevels")
@@ -118,13 +130,13 @@ export const createSchoolYear = async (data, user_id) => {
         .execute();
     }
 
-    // 4. Generate school-year label.
+    // 5. Generate school-year label.
     const startYear = new Date(data.start_date).getFullYear();
     const endYear = new Date(data.end_date).getFullYear();
 
     const schoolYearLabel = `${startYear} - ${endYear}`;
 
-    // 5. Log activity.
+    // 6. Log activity.
     await logAdminActivity(
       {
         user_id,
@@ -144,6 +156,31 @@ export const createSchoolYear = async (data, user_id) => {
 
 export const editSchoolYear = async (school_year_id, data, user_id) => {
   return await db.transaction().execute(async (trx) => {
+    // 1. Check if another school year already has these dates.
+    const existingSchoolYear = await trx
+      .selectFrom("school_years")
+      .select("school_year_id")
+      .where("start_date", "=", data.start_date)
+      .where("end_date", "=", data.end_date)
+      .where("school_year_id", "!=", school_year_id)
+      .executeTakeFirst();
+
+    if (existingSchoolYear) {
+      throw new Error("Another school year with these dates already exists.");
+    }
+
+    // 2. Check if school year exists.
+    const schoolYear = await trx
+      .selectFrom("school_years")
+      .select("school_year_id")
+      .where("school_year_id", "=", school_year_id)
+      .executeTakeFirst();
+
+    if (!schoolYear) {
+      throw new Error("School year not found.");
+    }
+
+    // 3. Archive other active school years if activating this one.
     if (data.sy_status === "active") {
       await trx
         .updateTable("school_years")
@@ -156,7 +193,8 @@ export const editSchoolYear = async (school_year_id, data, user_id) => {
         .execute();
     }
 
-    const result = await trx
+    // 4. Update school year.
+    await trx
       .updateTable("school_years")
       .set({
         start_date: data.start_date,
@@ -165,15 +203,13 @@ export const editSchoolYear = async (school_year_id, data, user_id) => {
         sy_status: data.sy_status,
       })
       .where("school_year_id", "=", school_year_id)
-      .executeTakeFirst();
+      .execute();
 
-    if (Number(result.numUpdatedRows) !== 1) {
-      throw new Error("School year not found.");
-    }
-
+    // 5. Generate school-year label.
     const startYear = new Date(data.start_date).getFullYear();
     const endYear = new Date(data.end_date).getFullYear();
 
+    // 6. Log activity.
     await logAdminActivity(
       {
         user_id,
