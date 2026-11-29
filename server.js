@@ -23,6 +23,7 @@ import dash from "./routes/dashboardRoutes.js";
 import logs from "./routes/activityLogsRoute.js";
 import inq from "./routes/guestInquiryRoute.js";
 import fp from "./routes/forgotPasswordRoute.js";
+import faq from "./routes/faqRoutes.js";
 import { startRejectedApplicantCleanup } from "./middleware/rejectedApplicantCleanup.js";
 
 startRejectedApplicantCleanup();
@@ -58,6 +59,7 @@ app.use("/api/dashboard", dash);
 app.use("/api/activity-logs", logs);
 app.use("/api/inquire", inq);
 app.use("/api/forgot-password", fp);
+app.use("/api/faqs", faq);
 
 const PORT = process.env.PORT || 5000;
 

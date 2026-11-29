@@ -2,6 +2,64 @@ import db from "../config/db.js";
 import { sql } from "kysely";
 import { logAdminActivity } from "./activityLogsModel.js";
 
+const toDateOnly = (value) => {
+  if (!value) return null;
+
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+
+    return [
+      value.getFullYear(),
+      String(value.getMonth() + 1).padStart(2, "0"),
+      String(value.getDate()).padStart(2, "0"),
+    ].join("-");
+  }
+
+  const dateString = String(value).slice(0, 10);
+
+  return /^\d{4}-\d{2}-\d{2}$/.test(dateString) ? dateString : null;
+};
+
+const parseDateOnly = (value) => {
+  const dateString = toDateOnly(value);
+
+  if (!dateString) return null;
+
+  const [year, month, day] = dateString.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+};
+
+const countWeekdays = (startValue, endValue) => {
+  const start = parseDateOnly(startValue);
+  const end = parseDateOnly(endValue);
+
+  if (!start || !end || start > end) return 0;
+
+  let weekdays = 0;
+
+  for (
+    const date = new Date(start);
+    date <= end;
+    date.setDate(date.getDate() + 1)
+  ) {
+    const day = date.getDay();
+
+    if (day !== 0 && day !== 6) weekdays += 1;
+  }
+
+  return weekdays;
+};
+
 const buildParentQuery = () => {
   return db
     .selectFrom("students as s")
@@ -226,6 +284,8 @@ export const getParentDashboardStudents = async (user_id) => {
       sql`CONCAT(YEAR(sy.start_date), ' - ', YEAR(sy.end_date))`.as(
         "school_year",
       ),
+      "sy.start_date",
+      "sy.end_date",
 
       "sy.sy_status",
 
@@ -248,6 +308,65 @@ export const getParentDashboardStudents = async (user_id) => {
     .execute();
 
   if (students.length === 0) return [];
+
+  // Count every recorded absence for the parent's students in the active
+  // school year. This uses the same exact "absent" status as the teacher
+  // attendance report; dates with no record are not counted.
+  const studentIds = [
+    ...new Set(
+      students
+        .map((student) => Number(student.stu_id))
+        .filter((studentId) => Number.isInteger(studentId) && studentId > 0),
+    ),
+  ];
+
+  const schoolYearIds = [
+    ...new Set(
+      students
+        .map((student) => Number(student.school_year_id))
+        .filter((schoolYearId) => Number.isInteger(schoolYearId) && schoolYearId > 0),
+    ),
+  ];
+
+  const startDate = toDateOnly(students[0].start_date);
+  const endDate = toDateOnly(students[0].end_date);
+  const today = toDateOnly(new Date());
+  const absenceEndDate = endDate && today && today < endDate ? today : endDate;
+
+  const absenceCounts = new Map();
+
+  if (studentIds.length > 0 && schoolYearIds.length > 0) {
+    let absenceQuery = db
+      .selectFrom("attendance as att")
+      .innerJoin("enrollment as e", "e.enrollment_id", "att.enrollment_id")
+      .innerJoin(
+        "schoolyears_gradelevels as sygl",
+        "sygl.sy_grade_level_id",
+        "e.sy_grade_level_id",
+      )
+      .innerJoin("school_years as sy", "sy.school_year_id", "sygl.school_year_id")
+      .select(({ fn }) => [
+        "e.stu_id",
+        fn.count("att.enrollment_id").as("absences"),
+      ])
+      .where("e.stu_id", "in", studentIds)
+      .where("sy.school_year_id", "in", schoolYearIds)
+      .where("att.attendance_status", "=", "absent")
+      .where("sy.sy_status", "=", "active")
+      .groupBy("e.stu_id");
+
+    if (startDate && absenceEndDate && startDate <= absenceEndDate) {
+      absenceQuery = absenceQuery
+        .where("att.attendance_date", ">=", startDate)
+        .where("att.attendance_date", "<=", absenceEndDate);
+    }
+
+    const absenceRows = await absenceQuery.execute();
+
+    absenceRows.forEach((row) => {
+      absenceCounts.set(Number(row.stu_id), Number(row.absences));
+    });
+  }
 
   // Step 2: Get the section IDs that have schedules
   const sectionIds = [
@@ -314,6 +433,8 @@ export const getParentDashboardStudents = async (user_id) => {
       .filter(Boolean)
       .join(" ");
 
+    const totalDays = countWeekdays(student.start_date, student.end_date);
+
     return {
       studentId: student.stu_num,
       stuId: student.stu_id,
@@ -335,6 +456,14 @@ export const getParentDashboardStudents = async (user_id) => {
         schoolYearId: student.school_year_id,
         schoolYear: student.school_year,
         status: student.sy_status,
+        startDate: toDateOnly(student.start_date),
+        endDate: toDateOnly(student.end_date),
+        totalDays,
+      },
+
+      attendance: {
+        totalDays,
+        absences: absenceCounts.get(Number(student.stu_id)) ?? 0,
       },
 
       gradeLevelId: student.grade_level_id,
