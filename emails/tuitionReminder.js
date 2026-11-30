@@ -8,6 +8,8 @@ import {
   Section,
   Text,
 } from "@react-email/components";
+import { emailStyles } from "./emailStyles.js";
+
 const TuitionReminderEmail = ({
   parentName,
 
@@ -23,35 +25,19 @@ const TuitionReminderEmail = ({
     React.createElement(
       Body,
       {
-        style: {
-          margin: 0,
-          padding: "40px 0",
-          backgroundColor: "#f3e8d3",
-          fontFamily: "Arial, sans-serif",
-        },
+        style: emailStyles.body,
       },
 
       React.createElement(
         Container,
         {
-          style: {
-            width: "100%",
-            maxWidth: "600px",
-            margin: "0 auto",
-            backgroundColor: "#ffffff",
-            borderRadius: "12px",
-            padding: "32px",
-          },
+          style: emailStyles.container,
         },
 
         React.createElement(
           Heading,
           {
-            style: {
-              color: "#97a97c",
-              fontSize: "24px",
-              marginBottom: "24px",
-            },
+            style: emailStyles.heading,
           },
           templateSubject,
         ),
@@ -59,11 +45,7 @@ const TuitionReminderEmail = ({
         React.createElement(
           Text,
           {
-            style: {
-              color: "#3b3b3b",
-              fontSize: "15px",
-              lineHeight: "1.6",
-            },
+            style: emailStyles.text,
           },
           `Dear ${parentName},`,
         ),
@@ -71,32 +53,19 @@ const TuitionReminderEmail = ({
         React.createElement(
           Text,
           {
-            style: {
-              color: "#3b3b3b",
-              fontSize: "15px",
-              lineHeight: "1.6",
-            },
+            style: emailStyles.text,
           },
           templateBody,
         ),
 
         React.createElement(Section, {
-          style: {
-            margin: "24px 0",
-            padding: "20px",
-            backgroundColor: "#f5f6ff",
-            borderRadius: "10px",
-          },
+          style: emailStyles.details,
         }),
 
         React.createElement(
           Text,
           {
-            style: {
-              color: "#3b3b3b",
-              fontSize: "14px",
-              lineHeight: "1.6",
-            },
+            style: emailStyles.text,
           },
           "If you have already completed your payment, you may disregard this reminder.",
         ),
@@ -104,11 +73,7 @@ const TuitionReminderEmail = ({
         React.createElement(
           Text,
           {
-            style: {
-              color: "#777777",
-              fontSize: "13px",
-              marginTop: "32px",
-            },
+            style: emailStyles.footer,
           },
           "Grace Christian Academy",
         ),

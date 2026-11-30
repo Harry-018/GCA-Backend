@@ -1,6 +1,10 @@
 import db from "../config/db.js";
 import { sql } from "kysely";
 import { logAdminActivity } from "./activityLogsModel.js";
+import {
+  sendGradeLevelAnnouncementEmail,
+  sendUpdatedGradeLevelAnnouncementEmail,
+} from "../emails/emailService.js";
 
 // =====================
 // GRADE LEVELS
@@ -70,61 +74,166 @@ export const createAnnouncementInGradeLevel = async (
   data,
   user_id,
 ) => {
-  const gradeLevel = await db
-    .selectFrom("schoolyears_gradelevels")
-    .select("sy_grade_level_id")
-    .where("sy_grade_level_id", "=", sy_grade_level_id)
-    .where("sy_gradelevel_status", "=", "active")
-    .executeTakeFirst();
+  const gradeLevelId = Number(sy_grade_level_id);
 
-  if (!gradeLevel) {
-    throw new Error("Grade level is not found or is not active.");
-  }
+  // 1. Create the announcement and activity log in one transaction.
+  const announcement = await db.transaction().execute(async (trx) => {
+    const gradeLevel = await trx
+      .selectFrom("schoolyears_gradelevels as sgl")
+      .innerJoin(
+        "grade_levels as gl",
+        "gl.grade_level_id",
+        "sgl.grade_level_id",
+      )
+      .select(["sgl.sy_grade_level_id", "gl.grade_level_name"])
+      .where("sgl.sy_grade_level_id", "=", gradeLevelId)
+      .where("sgl.sy_gradelevel_status", "=", "active")
+      .executeTakeFirst();
 
-  const user = await db
-    .selectFrom("user_accounts")
-    .select("user_id")
-    .where("user_id", "=", user_id)
-    .where("role", "=", "admin")
-    .where("account_status", "=", "active")
-    .executeTakeFirst();
+    if (!gradeLevel) {
+      throw new Error("Grade level is not found or is not active.");
+    }
 
-  if (!user) {
-    throw new Error("Active admin account not found.");
-  }
+    const user = await trx
+      .selectFrom("user_accounts")
+      .select("user_id")
+      .where("user_id", "=", user_id)
+      .where("role", "=", "admin")
+      .where("account_status", "=", "active")
+      .executeTakeFirst();
 
-  const result = await db
-    .insertInto("announcements")
-    .values({
+    if (!user) {
+      throw new Error("Active admin account not found.");
+    }
+
+    const result = await trx
+      .insertInto("announcements")
+      .values({
+        title: data.title.trim(),
+        event_date: data.event_date,
+        start_time: data.start_time,
+        end_time: data.end_time,
+        venue: data.venue.trim(),
+        body: data.body.trim(),
+        posted_at: new Date(),
+        sy_grade_level_id: gradeLevelId,
+        user_id: Number(user_id),
+      })
+      .executeTakeFirst();
+
+    const announcementId = Number(result.insertId);
+
+    await logAdminActivity(
+      {
+        user_id,
+        user_action: "Created",
+        user_module: "Announcements",
+        description: `Created announcement "${data.title.trim()}" for ${gradeLevel.grade_level_name}.`,
+      },
+      trx,
+    );
+
+    return {
+      announcement_id: announcementId,
       title: data.title.trim(),
       event_date: data.event_date,
       start_time: data.start_time,
       end_time: data.end_time,
       venue: data.venue.trim(),
       body: data.body.trim(),
-      posted_at: new Date(),
-      sy_grade_level_id: Number(sy_grade_level_id),
+      sy_grade_level_id: gradeLevelId,
+      grade_level_name: gradeLevel.grade_level_name,
       user_id: Number(user_id),
-    })
-    .executeTakeFirst();
-
-  await logAdminActivity({
-    user_id,
-    user_action: "Created",
-    user_module: "Announcements",
-    description: `Created announcement "${data.title.trim()}".`,
+    };
   });
 
+  // 2. Find eligible parent accounts after the transaction commits.
+  let recipients = [];
+  let sent = 0;
+  let failed = 0;
+  let notificationError = null;
+
+  try {
+    recipients = await db
+      .selectFrom("parent_info as pi")
+      .innerJoin(
+        "applicant_parent as ap",
+        "ap.parent_info_id",
+        "pi.parent_info_id",
+      )
+      .innerJoin("applications as a", "a.application_id", "ap.application_id")
+      .innerJoin("app_approval as aa", "aa.application_id", "a.application_id")
+      .innerJoin(
+        "submissions as sub",
+        "sub.app_approval_id",
+        "aa.app_approval_id",
+      )
+      .innerJoin("students as stu", "stu.submission_id", "sub.submission_id")
+      .innerJoin("enrollment as e", "e.stu_id", "stu.stu_id")
+      .innerJoin("user_accounts as ua", "ua.user_id", "pi.user_id")
+      .select([
+        "pi.parent_info_id",
+        "pi.first_name",
+        "pi.last_name",
+        "pi.email",
+      ])
+      .distinct()
+      .where("ap.will_receive_account", "=", 1)
+      .where("ua.role", "=", "parent")
+      .where("ua.account_status", "=", "active")
+      .where("stu.stu_status", "=", "active")
+      .where("e.enr_status", "=", "enrolled")
+      .where("e.sy_grade_level_id", "=", gradeLevelId)
+      .where("pi.email", "is not", null)
+      .where("pi.email", "!=", "")
+      .execute();
+
+    // 3. Send one email per eligible parent.
+    for (const parent of recipients) {
+      try {
+        await sendGradeLevelAnnouncementEmail({
+          email: parent.email,
+          parentName:
+            `${parent.first_name || ""} ${parent.last_name || ""}`.trim(),
+          gradeLevelName: announcement.grade_level_name,
+          title: announcement.title,
+          eventDate: announcement.event_date,
+          startTime: announcement.start_time,
+          endTime: announcement.end_time,
+          venue: announcement.venue,
+          body: announcement.body,
+        });
+
+        sent++;
+      } catch (error) {
+        failed++;
+
+        console.error(
+          `Failed to send announcement email to parent ${parent.parent_info_id}:`,
+          error,
+        );
+      }
+    }
+  } catch (error) {
+    notificationError = error.message;
+
+    console.error("Failed to retrieve announcement email recipients:", error);
+  }
+
+  // 4. Return the announcement and email delivery summary.
   return {
-    announcement_id: Number(result.insertId),
-    title: data.title.trim(),
-    event_date: data.event_date,
-    start_time: data.start_time,
-    end_time: data.end_time,
-    venue: data.venue.trim(),
-    body: data.body.trim(),
-    sy_grade_level_id: Number(sy_grade_level_id),
-    user_id: Number(user_id),
+    ...announcement,
+    email_notification: {
+      total_recipients: recipients.length,
+      sent,
+      failed,
+      status: notificationError
+        ? "failed"
+        : failed > 0
+          ? "partially_sent"
+          : "completed",
+      error: notificationError,
+    },
   };
 };
 
@@ -137,44 +246,162 @@ export const editAnnouncementInGradeLevel = async (
   data,
   user_id,
 ) => {
-  const existing = await db
-    .selectFrom("announcements")
-    .select("announcement_id")
-    .where("announcement_id", "=", announcement_id)
-    .executeTakeFirst();
+  const announcementId = Number(announcement_id);
 
-  if (!existing) {
-    throw new Error("Announcement not found.");
-  }
+  // 1. Update announcement and activity log.
+  const announcement = await db.transaction().execute(async (trx) => {
+    const existing = await trx
+      .selectFrom("announcements as a")
+      .innerJoin(
+        "schoolyears_gradelevels as sgl",
+        "sgl.sy_grade_level_id",
+        "a.sy_grade_level_id",
+      )
+      .innerJoin(
+        "grade_levels as gl",
+        "gl.grade_level_id",
+        "sgl.grade_level_id",
+      )
+      .select([
+        "a.announcement_id",
+        "a.sy_grade_level_id",
+        "gl.grade_level_name",
+      ])
+      .where("a.announcement_id", "=", announcementId)
+      .executeTakeFirst();
 
-  await db
-    .updateTable("announcements")
-    .set({
+    if (!existing) {
+      throw new Error("Announcement not found.");
+    }
+
+    const updated = {
+      announcement_id: announcementId,
       title: data.title.trim(),
       event_date: data.event_date,
       start_time: data.start_time,
       end_time: data.end_time,
       venue: data.venue.trim(),
       body: data.body.trim(),
-    })
-    .where("announcement_id", "=", announcement_id)
-    .executeTakeFirst();
+      sy_grade_level_id: Number(existing.sy_grade_level_id),
+      grade_level_name: existing.grade_level_name,
+    };
 
-  await logAdminActivity({
-    user_id,
-    user_action: "Updated",
-    user_module: "Announcements",
-    description: `Updated announcement "${data.title.trim()}".`,
+    await trx
+      .updateTable("announcements")
+      .set({
+        title: updated.title,
+        event_date: updated.event_date,
+        start_time: updated.start_time,
+        end_time: updated.end_time,
+        venue: updated.venue,
+        body: updated.body,
+      })
+      .where("announcement_id", "=", announcementId)
+      .executeTakeFirst();
+
+    await logAdminActivity(
+      {
+        user_id,
+        user_action: "Updated",
+        user_module: "Announcements",
+        description: `Updated announcement "${updated.title}".`,
+      },
+      trx,
+    );
+
+    return updated;
   });
 
+  // 2. Find eligible parents.
+  let recipients = [];
+  let sent = 0;
+  let failed = 0;
+  let notificationError = null;
+
+  try {
+    recipients = await db
+      .selectFrom("parent_info as pi")
+      .innerJoin(
+        "applicant_parent as ap",
+        "ap.parent_info_id",
+        "pi.parent_info_id",
+      )
+      .innerJoin("applications as a", "a.application_id", "ap.application_id")
+      .innerJoin("app_approval as aa", "aa.application_id", "a.application_id")
+      .innerJoin(
+        "submissions as sub",
+        "sub.app_approval_id",
+        "aa.app_approval_id",
+      )
+      .innerJoin("students as stu", "stu.submission_id", "sub.submission_id")
+      .innerJoin("enrollment as e", "e.stu_id", "stu.stu_id")
+      .innerJoin("user_accounts as ua", "ua.user_id", "pi.user_id")
+      .select([
+        "pi.parent_info_id",
+        "pi.first_name",
+        "pi.last_name",
+        "pi.email",
+      ])
+      .distinct()
+      .where("ap.will_receive_account", "=", 1)
+      .where("ua.role", "=", "parent")
+      .where("ua.account_status", "=", "active")
+      .where("stu.stu_status", "=", "active")
+      .where("e.enr_status", "=", "enrolled")
+      .where("e.sy_grade_level_id", "=", announcement.sy_grade_level_id)
+      .where("pi.email", "is not", null)
+      .where("pi.email", "!=", "")
+      .execute();
+
+    // 3. Send updated announcement email.
+    for (const parent of recipients) {
+      try {
+        await sendUpdatedGradeLevelAnnouncementEmail({
+          email: parent.email,
+          parentName:
+            `${parent.first_name || ""} ${parent.last_name || ""}`.trim(),
+          gradeLevelName: announcement.grade_level_name,
+          title: announcement.title,
+          eventDate: announcement.event_date,
+          startTime: announcement.start_time,
+          endTime: announcement.end_time,
+          venue: announcement.venue,
+          body: announcement.body,
+        });
+
+        sent++;
+      } catch (error) {
+        failed++;
+
+        console.error(
+          `Failed to send updated announcement email to parent ${parent.parent_info_id}:`,
+          error,
+        );
+      }
+    }
+  } catch (error) {
+    notificationError = error.message;
+
+    console.error(
+      "Failed to retrieve updated announcement email recipients:",
+      error,
+    );
+  }
+
+  // 4. Return updated announcement and notification results.
   return {
-    announcement_id: Number(announcement_id),
-    title: data.title.trim(),
-    event_date: data.event_date,
-    start_time: data.start_time,
-    end_time: data.end_time,
-    venue: data.venue.trim(),
-    body: data.body.trim(),
+    ...announcement,
+    email_notification: {
+      total_recipients: recipients.length,
+      sent,
+      failed,
+      status: notificationError
+        ? "failed"
+        : failed > 0
+          ? "partially_sent"
+          : "completed",
+      error: notificationError,
+    },
   };
 };
 

@@ -9,6 +9,7 @@ import {
   Section,
   Text,
 } from "@react-email/components";
+import { emailStyles } from "./emailStyles.js";
 
 const ApplicationApprovalEmail = ({
   applicationNo,
@@ -32,35 +33,19 @@ const ApplicationApprovalEmail = ({
     React.createElement(
       Body,
       {
-        style: {
-          margin: 0,
-          padding: "40px 0",
-          backgroundColor: "#f3e8d3",
-          fontFamily: "Arial, sans-serif",
-        },
+        style: emailStyles.body,
       },
 
       React.createElement(
         Container,
         {
-          style: {
-            width: "100%",
-            maxWidth: "600px",
-            margin: "0 auto",
-            backgroundColor: "#ffffff",
-            borderRadius: "12px",
-            padding: "32px",
-          },
+          style: emailStyles.container,
         },
 
         React.createElement(
           Heading,
           {
-            style: {
-              color: "#97a97c",
-              fontSize: "24px",
-              marginBottom: "24px",
-            },
+            style: emailStyles.heading,
           },
           "Application Approved!",
         ),
@@ -68,11 +53,7 @@ const ApplicationApprovalEmail = ({
         React.createElement(
           Text,
           {
-            style: {
-              color: "#3b3b3b",
-              fontSize: "15px",
-              lineHeight: "1.6",
-            },
+            style: emailStyles.text,
           },
           `Dear ${applicantName},`,
         ),
@@ -80,11 +61,7 @@ const ApplicationApprovalEmail = ({
         React.createElement(
           Text,
           {
-            style: {
-              color: "#3b3b3b",
-              fontSize: "15px",
-              lineHeight: "1.6",
-            },
+            style: emailStyles.text,
           },
           "We are pleased to inform you that your application to Grace Christian Academy has been approved.",
         ),
@@ -92,20 +69,13 @@ const ApplicationApprovalEmail = ({
         React.createElement(
           Section,
           {
-            style: {
-              margin: "24px 0",
-              padding: "20px",
-              backgroundColor: "#f5f6ff",
-              borderRadius: "10px",
-            },
+            style: emailStyles.details,
           },
 
           React.createElement(
             Text,
             {
-              style: {
-                margin: "6px 0",
-              },
+              style: emailStyles.detail,
             },
             React.createElement("strong", null, "Application No.: "),
             applicationNo,
@@ -114,9 +84,7 @@ const ApplicationApprovalEmail = ({
           React.createElement(
             Text,
             {
-              style: {
-                margin: "6px 0",
-              },
+              style: emailStyles.detail,
             },
             React.createElement("strong", null, "Schedule Date: "),
             subDate,
@@ -125,9 +93,7 @@ const ApplicationApprovalEmail = ({
           React.createElement(
             Text,
             {
-              style: {
-                margin: "6px 0",
-              },
+              style: emailStyles.detail,
             },
             React.createElement("strong", null, "Time: "),
             `${fromTime} – ${toTime}`,
@@ -137,11 +103,7 @@ const ApplicationApprovalEmail = ({
         React.createElement(
           Text,
           {
-            style: {
-              color: "#3b3b3b",
-              fontSize: "14px",
-              lineHeight: "1.6",
-            },
+            style: emailStyles.text,
           },
           "Please make sure to arrive on time for your scheduled submission and assessment.",
         ),
@@ -149,11 +111,7 @@ const ApplicationApprovalEmail = ({
         React.createElement(
           Text,
           {
-            style: {
-              color: "#777777",
-              fontSize: "13px",
-              marginTop: "32px",
-            },
+            style: emailStyles.footer,
           },
           "Grace Christian Academy",
         ),
