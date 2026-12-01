@@ -1,13 +1,21 @@
 import { verifyToken } from "../functions/tokenGenerator.js";
+import { SESSION_COOKIE_NAME } from "../functions/sessionCookie.js";
 
 export const authenticate = (req, res, next) => {
+  const cookieToken = req.cookies?.[SESSION_COOKIE_NAME];
   const authHeader = req.headers.authorization;
+  const headerToken =
+    authHeader && authHeader.startsWith("Bearer ")
+      ? authHeader.slice("Bearer ".length)
+      : null;
 
-  if (!authHeader || !authHeader.startsWith("Bearer")) {
-    return res.status(401).json({ message: "No token provided" });
+  // Cookie sessions are the default; the bearer fallback keeps older clients
+  // working while they migrate.
+  const token = cookieToken || headerToken;
+
+  if (!token) {
+    return res.status(401).json({ message: "No session provided" });
   }
-
-  const token = authHeader.split(" ")[1];
 
   try {
     const decoded = verifyToken(token);

@@ -1,5 +1,11 @@
 import * as auth from "../models/auth.js";
 import { generateToken } from "../functions/tokenGenerator.js";
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_DURATION_MS,
+  sessionCookieOptions,
+  clearSessionCookieOptions,
+} from "../functions/sessionCookie.js";
 import { comparePassword } from "../functions/passwordHashing.js";
 import { logAdminActivity } from "../models/activityLogsModel.js";
 
@@ -46,13 +52,14 @@ export const authenticateUser = async (req, res) => {
         user_id: account.user_id,
         role: account.role,
       },
-      "1hr",
+      Math.floor(SESSION_DURATION_MS / 1000),
     );
+
+    res.cookie(SESSION_COOKIE_NAME, token, sessionCookieOptions());
 
     res.status(200).json({
       message: "success login",
       data: {
-        token,
         user: {
           user_id: account.user_id,
           email: account.email,
@@ -66,4 +73,10 @@ export const authenticateUser = async (req, res) => {
       message: error.message,
     });
   }
+};
+
+export const logoutUser = (req, res) => {
+  res.clearCookie(SESSION_COOKIE_NAME, clearSessionCookieOptions());
+
+  res.status(200).json({ message: "success logout" });
 };

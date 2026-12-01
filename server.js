@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 import ev from "./routes/verificationRoutes.js";
 import pe from "./routes/preEnrollmentRoutes.js";
@@ -34,8 +35,24 @@ console.log("Starting server...");
 
 const app = express();
 
+const allowedOrigins = process.env.FRONTEND_URL.split(",")
+  .map((origin) => origin.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Requests without an Origin header (curl, server-to-server) are allowed.
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true,
+  }),
+);
 app.use(express.json());
-app.use(cors());
+app.use(cookieParser());
 
 app.use("/api/auth", auth);
 app.use("/api/preEnrollment", pe);
