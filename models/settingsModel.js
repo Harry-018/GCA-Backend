@@ -653,35 +653,77 @@ export const createSubject = async (subjectName, user_id) => {
 };
 
 export const removeSubject = async (subjectId, user_id) => {
-  const result = await db
-    .updateTable("subjects")
-    .set({
-      subject_status: "archived",
-    })
-    .where("subject_id", "=", subjectId)
-    .where("subject_status", "=", "active")
-    .executeTakeFirst();
+  return await db.transaction().execute(async (trx) => {
+    // 1. Check if subject exists and is active.
+    const subject = await trx
+      .selectFrom("subjects")
+      .select(["subject_id", "subject_name"])
+      .where("subject_id", "=", subjectId)
+      .where("subject_status", "=", "active")
+      .executeTakeFirst();
 
-  if (Number(result.numUpdatedRows) === 0) {
-    throw new Error("Subject not found or already archived.");
-  }
+    if (!subject) {
+      throw new Error("Subject not found or already archived.");
+    }
 
-  const subject = await db
-    .selectFrom("subjects")
-    .select("subject_name")
-    .where("subject_id", "=", subjectId)
-    .executeTakeFirst();
+    // 2. Retrieve the active school year.
+    const activeSY = await trx
+      .selectFrom("school_years")
+      .select("school_year_id")
+      .where("sy_status", "=", "active")
+      .executeTakeFirst();
 
-  await logAdminActivity({
-    user_id,
-    user_action: "Updated",
-    user_module: "Settings",
-    description: `Archived subject "${subject?.subject_name}".`,
+    if (!activeSY) {
+      throw new Error("There is currently no active school year.");
+    }
+
+    // 3. Check whether student grades exist for this subject
+    //    in the active school year.
+    const existingGrades = await trx
+      .selectFrom("student_grades as sg")
+      .innerJoin("skill as sk", "sk.skill_id", "sg.skill_id")
+      .innerJoin("enrollment as e", "e.enrollment_id", "sg.enrollment_id")
+      .innerJoin(
+        "schoolyears_gradelevels as sgl",
+        "sgl.sy_grade_level_id",
+        "e.sy_grade_level_id",
+      )
+      .select("sg.enrollment_id")
+      .where("sk.subject_id", "=", subjectId)
+      .where("sgl.school_year_id", "=", activeSY.school_year_id)
+      .executeTakeFirst();
+
+    if (existingGrades) {
+      throw new Error(
+        "Cannot archive this subject because student grades have already been recorded for it in the active school year.",
+      );
+    }
+
+    // 4. Archive subject.
+    await trx
+      .updateTable("subjects")
+      .set({
+        subject_status: "archived",
+      })
+      .where("subject_id", "=", subjectId)
+      .where("subject_status", "=", "active")
+      .executeTakeFirst();
+
+    // 5. Record activity log.
+    await logAdminActivity(
+      {
+        user_id,
+        user_action: "Updated",
+        user_module: "Settings",
+        description: `Archived subject "${subject.subject_name}".`,
+      },
+      trx,
+    );
+
+    return {
+      subject_id: Number(subjectId),
+    };
   });
-
-  return {
-    subject_id: subjectId,
-  };
 };
 
 export const renameSubject = async (subjectId, subjectName, user_id) => {
