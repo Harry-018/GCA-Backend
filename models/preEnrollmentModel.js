@@ -333,7 +333,17 @@ export const getRecentApplications = async () => {
     .execute();
 };
 
-const buildApplicationsQuery = ({ app_status, search }) => {
+const getActiveSchoolYearId = async () => {
+  const activeSchoolYear = await db
+    .selectFrom("school_years")
+    .select("school_year_id")
+    .where("sy_status", "=", "active")
+    .executeTakeFirst();
+
+  return activeSchoolYear?.school_year_id ?? null;
+};
+
+const buildApplicationsQuery = ({ app_status, search, school_year_id }) => {
   let qb = db
     .selectFrom("applications as a")
     .innerJoin(
@@ -349,6 +359,10 @@ const buildApplicationsQuery = ({ app_status, search }) => {
     .innerJoin("grade_levels as gl", "gl.grade_level_id", "a.grade_level_id");
   if (app_status) {
     qb = qb.where("a.application_status", "=", app_status);
+  }
+  if (school_year_id !== undefined) {
+    // A missing active school year should yield no results, not every year.
+    qb = qb.where("a.school_year_id", "=", school_year_id ?? -1);
   }
   if (search) {
     const term = `%${search}%`;
@@ -370,7 +384,17 @@ const buildApplicationsQuery = ({ app_status, search }) => {
 
 export const getApplications = async (app_status, page, limit, search) => {
   const offset = (page - 1) * limit;
-  const applications = await buildApplicationsQuery({ app_status, search })
+
+  // Rejected applications are kept for records, but only the ones from the
+  // active school year should appear in the admission list.
+  const school_year_id =
+    app_status === "rejected" ? await getActiveSchoolYearId() : undefined;
+
+  const applications = await buildApplicationsQuery({
+    app_status,
+    search,
+    school_year_id,
+  })
     .leftJoin(
       "rejection as rr",
       "rr.rejection_reason_id",
@@ -392,7 +416,11 @@ export const getApplications = async (app_status, page, limit, search) => {
     .limit(limit)
     .offset(offset)
     .execute();
-  const countResult = await buildApplicationsQuery({ app_status, search })
+  const countResult = await buildApplicationsQuery({
+    app_status,
+    search,
+    school_year_id,
+  })
     .select(({ fn }) => fn.countAll().as("total"))
     .executeTakeFirst();
   const total = Number(countResult?.total ?? 0);

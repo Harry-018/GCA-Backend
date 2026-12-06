@@ -25,9 +25,6 @@ import logs from "./routes/activityLogsRoute.js";
 import inq from "./routes/guestInquiryRoute.js";
 import fp from "./routes/forgotPasswordRoute.js";
 import faq from "./routes/faqRoutes.js";
-import { startRejectedApplicantCleanup } from "./middleware/rejectedApplicantCleanup.js";
-
-startRejectedApplicantCleanup();
 
 dotenv.config();
 
@@ -52,6 +49,7 @@ app.use(
     credentials: true,
   }),
 );
+
 app.use(express.json());
 app.use(cookieParser());
 
