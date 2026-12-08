@@ -61,8 +61,7 @@ export const sendPasswordResetCode = async (req, res) => {
     console.error("Send password reset code error:", error);
 
     return res.status(500).json({
-      message: "Failed to send verification code.",
-    });
+      message: "Failed to send verification code." });
   }
 };
 
@@ -130,8 +129,7 @@ export const verifyPasswordResetCode = async (req, res) => {
     console.error("Verify password reset code error:", error);
 
     return res.status(500).json({
-      message: "Failed to verify code.",
-    });
+      message: "Failed to verify code." });
   }
 };
 

@@ -63,6 +63,13 @@ router.get(
 );
 
 router.post(
+  "/tuition-reminders/run",
+  authenticate,
+  authorize("admin"),
+  comc.runTuitionReminders,
+);
+
+router.post(
   "/tuition-reminders",
   authenticate,
   authorize("admin"),

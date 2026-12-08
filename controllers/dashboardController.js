@@ -73,8 +73,6 @@ export const getDashboard = async (req, res) => {
     console.error("getDashboard error:", error);
 
     return res.status(500).json({
-      message: "Failed to retrieve dashboard data.",
-      error: error.message,
-    });
+      message: "Failed to retrieve dashboard data." });
   }
 };

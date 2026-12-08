@@ -16,8 +16,7 @@ export const getTeachers = async (req, res) => {
     console.error("Error getting teachers:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -40,8 +39,7 @@ export const getTeacherInfo = async (req, res) => {
     console.error("Error getting teacher:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -69,8 +67,7 @@ export const updateTeacher = async (req, res) => {
     console.error("Error updating teacher:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -94,8 +91,7 @@ export const getTeacherInfoByUserId = async (req, res) => {
     console.error("getTeacherInfoByUserId error:", error);
 
     return res.status(500).json({
-      message: "Failed to retrieve teacher information.",
-    });
+      message: "Failed to retrieve teacher information." });
   }
 };
 
@@ -142,8 +138,7 @@ export const editTeacherInfo = async (req, res) => {
     }
 
     return res.status(500).json({
-      message: "Failed to update teacher information.",
-    });
+      message: "Failed to update teacher information." });
   }
 };
 
@@ -167,8 +162,7 @@ export const getTeacherSchedules = async (req, res) => {
     console.error("getTeacherSchedules error:", error);
 
     return res.status(500).json({
-      message: "Failed to retrieve teacher schedules.",
-    });
+      message: "Failed to retrieve teacher schedules." });
   }
 };
 
@@ -188,8 +182,7 @@ export const getAssignedSections = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Failed to retrieve assigned sections.",
-    });
+      message: "Failed to retrieve assigned sections." });
   }
 };
 
@@ -221,8 +214,7 @@ export const getAttendanceStudents = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Failed to retrieve attendance students.",
-    });
+      message: "Failed to retrieve attendance students." });
   }
 };
 

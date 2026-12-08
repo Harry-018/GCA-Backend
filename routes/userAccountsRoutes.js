@@ -9,7 +9,7 @@ import { authenticate, authorize } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.get("/", getUserAccounts);
+router.get("/", authenticate, authorize("admin"), getUserAccounts);
 
 router.post("/invite", authenticate, authorize("admin"), inviteAccount);
 

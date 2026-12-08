@@ -89,9 +89,7 @@ export const getStudents = async (req, res) => {
     console.error("Error getting students:", error);
 
     return res.status(500).json({
-      message: "Failed to retrieve students.",
-      error: error.message,
-    });
+      message: "Failed to retrieve students." });
   }
 };
 
@@ -110,8 +108,7 @@ export const getStudentInfo = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -124,8 +121,7 @@ export const getStudentEnrollments = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -143,7 +139,6 @@ export const editStudent = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };

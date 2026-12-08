@@ -12,8 +12,7 @@ export const getTransportation = async (req, res) => {
     console.error("Get transportation error:", error);
 
     res.status(500).json({
-      message: "Failed to get transportation",
-    });
+      message: "Failed to get transportation" });
   }
 };
 
@@ -38,8 +37,7 @@ export const addTransportation = async (req, res) => {
     console.error("Add transportation error:", error);
 
     res.status(500).json({
-      message: "Failed to add transportation",
-    });
+      message: "Failed to add transportation" });
   }
 };
 
@@ -67,8 +65,7 @@ export const editTransportation = async (req, res) => {
     console.error("Edit transportation error:", error);
 
     res.status(500).json({
-      message: "Failed to update transportation",
-    });
+      message: "Failed to update transportation" });
   }
 };
 
@@ -90,7 +87,6 @@ export const deleteTransportation = async (req, res) => {
     console.error("Delete transportation error:", error);
 
     res.status(500).json({
-      message: "Failed to delete transportation",
-    });
+      message: "Failed to delete transportation" });
   }
 };

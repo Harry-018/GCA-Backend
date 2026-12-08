@@ -12,8 +12,7 @@ export const getTuitionGradeLevels = async (req, res) => {
     console.error("getTuitionGradeLevels error:", error);
 
     res.status(500).json({
-      message: "Failed to retrieve tuition grade levels.",
-    });
+      message: "Failed to retrieve tuition grade levels." });
   }
 };
 
@@ -31,8 +30,7 @@ export const getTuition = async (req, res) => {
     console.error("getTuition error:", error);
 
     res.status(500).json({
-      message: "Failed to retrieve tuition.",
-    });
+      message: "Failed to retrieve tuition." });
   }
 };
 
@@ -48,8 +46,7 @@ export const getGradeLevel = async (req, res) => {
     console.error("getGradeLevel error:", error);
 
     res.status(500).json({
-      message: "Failed to retrieve grade levels.",
-    });
+      message: "Failed to retrieve grade levels." });
   }
 };
 
@@ -65,8 +62,7 @@ export const createGrade = async (req, res) => {
     console.error("createGrade error:", error);
 
     res.status(500).json({
-      message: error.message || "Failed to create tuition.",
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -82,8 +78,7 @@ export const createPaymentOption = async (req, res) => {
     console.error("createPaymentOption error:", error);
 
     res.status(500).json({
-      message: error.message || "Failed to create payment option.",
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -105,8 +100,7 @@ export const patchFees = async (req, res) => {
     console.error("patchFees error:", error);
 
     res.status(500).json({
-      message: error.message || "Failed to update fees.",
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -128,8 +122,7 @@ export const patchPaymentOption = async (req, res) => {
     console.error("patchPaymentOption error:", error);
 
     res.status(500).json({
-      message: error.message || "Failed to update payment option.",
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -151,8 +144,7 @@ export const patchGradePaymentOption = async (req, res) => {
     console.error("patchGradePaymentOption error:", error);
 
     res.status(500).json({
-      message: error.message || "Failed to update grade payment option.",
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -173,8 +165,7 @@ export const deleteGrade = async (req, res) => {
     console.error("deleteGrade error:", error);
 
     res.status(500).json({
-      message: error.message || "Failed to delete tuition configuration.",
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -195,7 +186,6 @@ export const deleteOption = async (req, res) => {
     console.error("delete option error:", error);
 
     res.status(500).json({
-      message: error.message || "Failed to delete payment option.",
-    });
+      message: "Internal server error" });
   }
 };

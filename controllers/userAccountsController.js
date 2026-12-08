@@ -32,8 +32,7 @@ export const getUserAccounts = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: error.message || "Failed to get user accounts.",
-    });
+      message: "Internal server error" });
   }
 };
 

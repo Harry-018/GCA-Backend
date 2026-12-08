@@ -14,8 +14,7 @@ export const getSchoolYears = async (req, res) => {
     res.status(200).json(result);
   } catch (error) {
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -26,7 +25,7 @@ export const getSchoolYearInfo = async (req, res) => {
     );
     res.status(200).json({ data: schoolYearInfo });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -44,8 +43,7 @@ export const createSchoolYear = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -67,8 +65,7 @@ export const editSchoolYear = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -79,7 +76,7 @@ export const getGradeLevels = async (req, res) => {
 
     res.status(200).json({ data: gradeLevel });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -89,7 +86,7 @@ export const getGradeLevelInfo = async (req, res) => {
 
     res.status(200).json({ data: gradeLevelInfo });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -102,7 +99,7 @@ export const createGradeLevel = async (req, res) => {
       data: gradeLevel,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -119,7 +116,7 @@ export const editGradeLevel = async (req, res) => {
       data: gradelevel,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -142,8 +139,7 @@ export const getGradeLevelBySchoolYearGradeLevel = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -162,8 +158,7 @@ export const getAvailableGradelevels = async (req, res) => {
     console.error("getAvailableGradelevels error:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -179,7 +174,7 @@ export const addGradelevelsToSchoolYears = async (req, res) => {
       data: gl_sy,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -198,8 +193,7 @@ export const removeGradeLevelFromSchoolYear = async (req, res) => {
     console.error("removeGradeLevelFromSchoolYear:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -214,8 +208,7 @@ export const getSubjects = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -230,8 +223,7 @@ export const getSubjectsByGradeLevel = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -243,7 +235,7 @@ export const getSubjectsInGradeLevel = async (req, res) => {
 
     res.status(200).json({ data: subjects });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -269,8 +261,7 @@ export const addSubjectsToGradeLevel = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -286,7 +277,7 @@ export const removeSubjectFromGradeLevel = async (req, res) => {
       data: subject,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -307,8 +298,7 @@ export const getSkillsBySubject = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Failed to get skills.",
-    });
+      message: "Failed to get skills." });
   }
 };
 
@@ -330,8 +320,7 @@ export const getSkillsByGradeLevelSubject = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Failed to get assigned skills.",
-    });
+      message: "Failed to get assigned skills." });
   }
 };
 
@@ -352,8 +341,7 @@ export const getAvailableSkillsByGradeLevelSubject = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Failed to get available skills.",
-    });
+      message: "Failed to get available skills." });
   }
 };
 
@@ -378,8 +366,7 @@ export const addSkillToSubject = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Failed to add skill.",
-    });
+      message: "Failed to add skill." });
   }
 };
 
@@ -402,8 +389,7 @@ export const assignSkillsToGradeLevelSubject = async (req, res) => {
     console.error("Error assigning skills:", error);
     res.status(500).json({
       success: false,
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -429,8 +415,7 @@ export const editSkill = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Failed to update skill.",
-    });
+      message: "Failed to update skill." });
   }
 };
 
@@ -455,8 +440,7 @@ export const archiveSkill = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Failed to archive skill.",
-    });
+      message: "Failed to archive skill." });
   }
 };
 
@@ -481,7 +465,6 @@ export const restoreSkill = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Failed to restore skill.",
-    });
+      message: "Failed to restore skill." });
   }
 };

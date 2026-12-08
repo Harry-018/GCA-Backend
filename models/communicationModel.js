@@ -887,3 +887,45 @@ export const deleteTuitionReminder = async (reminder_id, user_id) => {
 
   return Number(result.numDeletedRows) > 0;
 };
+
+// =====================
+// TUITION REMINDER AUTOMATION
+// =====================
+
+export const getActiveTuitionRemindersForSending = async ({
+  reminder_id = null,
+} = {}) => {
+  let query = db
+    .selectFrom("tuition_reminders as tr")
+    .innerJoin(
+      "payment_option as po",
+      "tr.payment_option_id",
+      "po.payment_option_id",
+    )
+    .select([
+      "tr.reminder_id",
+      "tr.payment_option_id",
+      "po.option_name",
+      "tr.due_month",
+      "tr.due_day",
+      "tr.days_before",
+      "tr.last_sent_on",
+    ])
+    .where("tr.is_active", "=", 1);
+
+  if (reminder_id) {
+    query = query.where("tr.reminder_id", "=", Number(reminder_id));
+  }
+
+  return await query.orderBy("tr.reminder_id", "asc").execute();
+};
+
+export const markTuitionReminderSent = async (reminder_id, sent_on) => {
+  const result = await db
+    .updateTable("tuition_reminders")
+    .set({ last_sent_on: sent_on })
+    .where("reminder_id", "=", Number(reminder_id))
+    .executeTakeFirst();
+
+  return Number(result.numUpdatedRows) > 0;
+};

@@ -6,10 +6,11 @@ import {
 } from "../controllers/teacherRegistrationController.js";
 
 import { authenticate, authorize } from "../middleware/authMiddleware.js";
+import { registrationSubmitLimiter } from "../middleware/rateLimiters.js";
 
 const router = express.Router();
 
-router.post("/submit", submitTeacherRegistration);
+router.post("/submit", registrationSubmitLimiter, submitTeacherRegistration);
 
 router.post(
   "/",

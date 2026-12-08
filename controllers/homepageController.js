@@ -14,8 +14,7 @@ export const getBanner = async (req, res) => {
   } catch (error) {
     console.error("Get banner error:", error);
     res.status(500).json({
-      message: "Failed to get banner",
-    });
+      message: "Failed to get banner" });
   }
 };
 
@@ -43,8 +42,7 @@ export const editBanner = async (req, res) => {
     console.error("Edit banner error:", error);
 
     res.status(500).json({
-      message: "Failed to update banner.",
-    });
+      message: "Failed to update banner." });
   }
 };
 // ==================== Video ====================
@@ -57,8 +55,7 @@ export const getVideo = async (req, res) => {
   } catch (error) {
     console.error("Get video error:", error);
     res.status(500).json({
-      message: "Failed to get video",
-    });
+      message: "Failed to get video" });
   }
 };
 
@@ -88,8 +85,7 @@ export const editVideo = async (req, res) => {
     console.error("Edit video error:", error);
 
     res.status(500).json({
-      message: "Failed to update video",
-    });
+      message: "Failed to update video" });
   }
 };
 
@@ -104,8 +100,7 @@ export const getReasons = async (req, res) => {
     console.error("Get reasons error:", error);
 
     res.status(500).json({
-      message: "Failed to get reasons",
-    });
+      message: "Failed to get reasons" });
   }
 };
 
@@ -120,8 +115,7 @@ export const addReason = async (req, res) => {
   } catch (error) {
     console.error("Add reason error:", error);
     res.status(500).json({
-      message: "Failed to add reason",
-    });
+      message: "Failed to add reason" });
   }
 };
 
@@ -142,8 +136,7 @@ export const editReason = async (req, res) => {
   } catch (error) {
     console.error("Edit reason error:", error);
     res.status(500).json({
-      message: "Failed to update reason",
-    });
+      message: "Failed to update reason" });
   }
 };
 
@@ -163,8 +156,7 @@ export const deleteReason = async (req, res) => {
   } catch (error) {
     console.error("Delete reason error:", error);
     res.status(500).json({
-      message: "Failed to delete reason",
-    });
+      message: "Failed to delete reason" });
   }
 };
 
@@ -178,8 +170,7 @@ export const getAcademicPrograms = async (req, res) => {
   } catch (error) {
     console.error("Get academic programs error:", error);
     res.status(500).json({
-      message: "Failed to get academic programs",
-    });
+      message: "Failed to get academic programs" });
   }
 };
 
@@ -191,8 +182,7 @@ export const getGradeLevels = async (req, res) => {
   } catch (error) {
     console.error("Get grade levels error:", error);
     res.status(500).json({
-      message: "Failed to get grade levels",
-    });
+      message: "Failed to get grade levels" });
   }
 };
 
@@ -225,8 +215,7 @@ export const addAcademicProgram = async (req, res) => {
     console.error("Add academic program error:", error);
 
     res.status(500).json({
-      message: "Failed to add academic program",
-    });
+      message: "Failed to add academic program" });
   }
 };
 
@@ -260,8 +249,7 @@ export const editAcademicProgram = async (req, res) => {
     console.error("Edit academic program error:", error);
 
     res.status(500).json({
-      message: "Failed to update academic program",
-    });
+      message: "Failed to update academic program" });
   }
 };
 
@@ -277,8 +265,7 @@ export const deleteAcademicProgram = async (req, res) => {
     console.error("Delete academic program error:", error);
 
     res.status(500).json({
-      message: "Failed to delete academic program",
-    });
+      message: "Failed to delete academic program" });
   }
 };
 
@@ -292,8 +279,7 @@ export const getMissionVision = async (req, res) => {
   } catch (error) {
     console.error("Get mission vision error:", error);
     res.status(500).json({
-      message: "Failed to get mission vision",
-    });
+      message: "Failed to get mission vision" });
   }
 };
 
@@ -311,8 +297,7 @@ export const editMissionVision = async (req, res) => {
   } catch (error) {
     console.error("Edit mission vision error:", error);
     res.status(500).json({
-      message: "Failed to update mission and vision",
-    });
+      message: "Failed to update mission and vision" });
   }
 };
 
@@ -326,8 +311,7 @@ export const getChildrenActivities = async (req, res) => {
   } catch (error) {
     console.error("Get children activities error:", error);
     res.status(500).json({
-      message: "Failed to get children activities",
-    });
+      message: "Failed to get children activities" });
   }
 };
 
@@ -358,8 +342,7 @@ export const addChildrenActivity = async (req, res) => {
     console.error("Add children activty error:", error);
 
     res.status(500).json({
-      message: "Failed to add children activty",
-    });
+      message: "Failed to add children activty" });
   }
 };
 
@@ -391,8 +374,7 @@ export const editChildrenActivity = async (req, res) => {
     console.error("Edit activity error:", error);
 
     res.status(500).json({
-      message: "Failed to update activity",
-    });
+      message: "Failed to update activity" });
   }
 };
 
@@ -412,7 +394,6 @@ export const deleteChildrenActivity = async (req, res) => {
   } catch (error) {
     console.error("Delete children activity error:", error);
     res.status(500).json({
-      message: "Failed to delete children activity",
-    });
+      message: "Failed to delete children activity" });
   }
 };

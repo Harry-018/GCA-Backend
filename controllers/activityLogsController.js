@@ -56,8 +56,7 @@ export const createAdminActivityLog = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to create activity log.",
-    });
+      message: "Unable to create activity log." });
   }
 };
 
@@ -85,7 +84,6 @@ export const getAdminActivityLogs = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to retrieve activity logs.",
-    });
+      message: "Unable to retrieve activity logs." });
   }
 };

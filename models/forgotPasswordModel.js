@@ -1,3 +1,5 @@
+import { sql } from "kysely";
+
 import db from "../config/db.js";
 
 // FIND ACCOUNT BY EMAIL
@@ -91,13 +93,29 @@ export const resetUserPassword = async ({
       throw new Error("User account not found.");
     }
 
-    await trx
-      .updateTable("user_accounts")
-      .set({
-        password: passwordHash,
-      })
-      .where("user_id", "=", account.user_id)
-      .execute();
+    try {
+      // Bump token_version so old sessions are invalidated after a reset.
+      await trx
+        .updateTable("user_accounts")
+        .set({
+          password: passwordHash,
+          token_version: sql`COALESCE(token_version, 0) + 1`,
+        })
+        .where("user_id", "=", account.user_id)
+        .execute();
+    } catch (error) {
+      // Deployments that have not run the token_version migration still need
+      // password resets to work; without the column there is nothing to bump.
+      if (error?.code !== "ER_BAD_FIELD_ERROR") throw error;
+
+      await trx
+        .updateTable("user_accounts")
+        .set({
+          password: passwordHash,
+        })
+        .where("user_id", "=", account.user_id)
+        .execute();
+    }
 
     // Prevent reuse of the verification record
     await trx

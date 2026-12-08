@@ -18,9 +18,7 @@ export const getSchoolInformation = async (req, res) => {
     console.error("Failed to get school information:", error);
 
     res.status(500).json({
-      message: "Failed to get school information.",
-      error: error.message,
-    });
+      message: "Failed to get school information." });
   }
 };
 
@@ -70,8 +68,7 @@ export const getSectionNames = async (req, res) => {
     console.error("Get section names error:", error);
 
     res.status(500).json({
-      message: "Failed to fetch section names.",
-    });
+      message: "Failed to fetch section names." });
   }
 };
 
@@ -86,8 +83,7 @@ export const getArchivedSectionNames = async (req, res) => {
     console.error("Get archived section names error:", error);
 
     res.status(500).json({
-      message: "Failed to fetch archived section names.",
-    });
+      message: "Failed to fetch archived section names." });
   }
 };
 
@@ -203,8 +199,7 @@ export const getAllSubjects = async (req, res) => {
     console.error("Error fetching subjects:", error);
 
     res.status(500).json({
-      message: "Failed to fetch subjects.",
-    });
+      message: "Failed to fetch subjects." });
   }
 };
 
@@ -219,8 +214,7 @@ export const getSubjectsByGradeLevel = async (req, res) => {
     console.error("Error fetching subjects by grade level:", error);
 
     res.status(500).json({
-      message: "Failed to fetch subjects.",
-    });
+      message: "Failed to fetch subjects." });
   }
 };
 
@@ -386,8 +380,7 @@ export const getSkillsBySubject = async (req, res) => {
     console.error("Error getting skills:", error);
 
     res.status(500).json({
-      message: error.message || "Failed to get skills.",
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -450,8 +443,7 @@ export const getArchivedSkillsBySubject = async (req, res) => {
     console.error("Error fetching archived skills:", error);
 
     res.status(500).json({
-      message: "Failed to fetch archived skills.",
-    });
+      message: "Failed to fetch archived skills." });
   }
 };
 

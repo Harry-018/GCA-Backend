@@ -1,5 +1,6 @@
 import { sendTuitionReminder } from "../emails/emailService.js";
 import * as comm from "../models/communicationModel.js";
+import { runDueTuitionReminders } from "../functions/tuitionReminderService.js";
 
 // =====================
 // ANNOUNCEMENTS
@@ -14,8 +15,7 @@ export const getGradeLevelWithAnnouncementCount = async (req, res) => {
     console.error("Error getting grade levels:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -32,8 +32,7 @@ export const getAnnouncementsByGradeLevel = async (req, res) => {
     console.error("Error getting announcements:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -103,8 +102,7 @@ export const createAnnouncementInGradeLevel = async (req, res) => {
     console.error("Error creating announcement:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -174,8 +172,7 @@ export const editAnnouncementInGradeLevel = async (req, res) => {
     console.error("Error editing announcement:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -193,8 +190,7 @@ export const deleteAnnouncementInGradeLevel = async (req, res) => {
     console.error("Error deleting announcement:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -211,8 +207,7 @@ export const getPaymentOptions = async (req, res) => {
     console.error("Get payment options error:", error);
 
     res.status(500).json({
-      message: "Failed to get payment options.",
-    });
+      message: "Failed to get payment options." });
   }
 };
 
@@ -225,8 +220,7 @@ export const getNotificationTemplates = async (req, res) => {
     console.error("Get notification templates error:", error);
 
     res.status(500).json({
-      message: "Failed to get notification templates.",
-    });
+      message: "Failed to get notification templates." });
   }
 };
 
@@ -239,8 +233,7 @@ export const getNotifications = async (req, res) => {
     console.error("Get notifications error:", error);
 
     res.status(500).json({
-      message: "Failed to get notifications.",
-    });
+      message: "Failed to get notifications." });
   }
 };
 
@@ -325,8 +318,7 @@ export const sendNotification = async (req, res) => {
     console.error("Send notification error:", error);
 
     res.status(500).json({
-      message: error.message || "Failed to send notification.",
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -469,6 +461,40 @@ export const getTuitionReminderById = async (req, res) => {
     });
   } catch (error) {
     return handleError(res, error, "Failed to retrieve tuition reminder.");
+  }
+};
+
+// =====================
+// RUN DUE TUITION REMINDERS (manual/test)
+// POST /api/communications/tuition-reminders/run
+// =====================
+
+export const runTuitionReminders = async (req, res) => {
+  try {
+    const { reminder_id, date, dry_run } = req.body ?? {};
+
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return res.status(400).json({
+        success: false,
+        message: "Date must be in YYYY-MM-DD format.",
+      });
+    }
+
+    const result = await runDueTuitionReminders({
+      reminderId: reminder_id || null,
+      date: date || null,
+      dryRun: Boolean(dry_run),
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: dry_run
+        ? "Tuition reminder check completed (dry run)."
+        : "Tuition reminder run completed.",
+      data: result,
+    });
+  } catch (error) {
+    return handleError(res, error, "Failed to run tuition reminders.");
   }
 };
 

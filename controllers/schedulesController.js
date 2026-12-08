@@ -16,9 +16,7 @@ export const getScheduleSchoolYears = async (req, res) => {
     console.error("Failed to get schedule school years:", error);
 
     res.status(500).json({
-      message: "Failed to get schedule school years.",
-      error: error.message,
-    });
+      message: "Failed to get schedule school years." });
   }
 };
 
@@ -45,9 +43,7 @@ export const getScheduleGradeLevels = async (req, res) => {
     console.error("Failed to get schedule grade levels:", error);
 
     res.status(500).json({
-      message: "Failed to get schedule grade levels.",
-      error: error.message,
-    });
+      message: "Failed to get schedule grade levels." });
   }
 };
 
@@ -65,9 +61,7 @@ export const getScheduleSections = async (req, res) => {
   } catch (error) {
     console.error("Failed to get schedule sections:", error);
     res.status(500).json({
-      message: "Failed to get schedule sections.",
-      error: error.message,
-    });
+      message: "Failed to get schedule sections." });
   }
 };
 
@@ -83,9 +77,7 @@ export const getSectionSchedules = async (req, res) => {
   } catch (error) {
     console.error("Failed to get section schedules:", error);
     res.status(500).json({
-      message: "Failed to get section schedules.",
-      error: error.message,
-    });
+      message: "Failed to get section schedules." });
   }
 };
 
@@ -101,9 +93,7 @@ export const getScheduleSubjects = async (req, res) => {
   } catch (error) {
     console.error("Failed to get schedule subjects:", error);
     res.status(500).json({
-      message: "Failed to get schedule subjects.",
-      error: error.message,
-    });
+      message: "Failed to get schedule subjects." });
   }
 };
 
@@ -114,9 +104,7 @@ export const getScheduleTeachers = async (req, res) => {
   } catch (error) {
     console.error("Failed to get schedule teachers:", error);
     res.status(500).json({
-      message: "Failed to get schedule teachers.",
-      error: error.message,
-    });
+      message: "Failed to get schedule teachers." });
   }
 };
 
@@ -128,7 +116,7 @@ export const getScheduleRooms = async (req, res) => {
     console.error("Failed to get schedule rooms:", error);
     res
       .status(500)
-      .json({ message: "Failed to get schedule rooms.", error: error.message });
+      .json({ message: "Failed to get schedule rooms." });
   }
 };
 
@@ -140,7 +128,7 @@ export const getScheduleDays = async (req, res) => {
     console.error("Failed to get schedule days:", error);
     res
       .status(500)
-      .json({ message: "Failed to get schedule days.", error: error.message });
+      .json({ message: "Failed to get schedule days." });
   }
 };
 
@@ -152,7 +140,7 @@ export const getScheduleTimes = async (req, res) => {
     console.error("Failed to get schedule times:", error);
     res
       .status(500)
-      .json({ message: "Failed to get schedule times.", error: error.message });
+      .json({ message: "Failed to get schedule times." });
   }
 };
 
@@ -200,7 +188,7 @@ export const createSchedule = async (req, res) => {
 
     res
       .status(500)
-      .json({ message: "Failed to create schedule.", error: error.message });
+      .json({ message: "Failed to create schedule." });
   }
 };
 
@@ -256,7 +244,7 @@ export const editSchedule = async (req, res) => {
 
     res
       .status(500)
-      .json({ message: "Failed to edit schedule.", error: error.message });
+      .json({ message: "Failed to edit schedule." });
   }
 };
 
@@ -279,6 +267,6 @@ export const deleteSchedule = async (req, res) => {
 
     res
       .status(500)
-      .json({ message: "Failed to delete schedule.", error: error.message });
+      .json({ message: "Failed to delete schedule." });
   }
 };

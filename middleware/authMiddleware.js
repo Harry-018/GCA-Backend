@@ -1,26 +1,18 @@
 import { verifyToken } from "../functions/tokenGenerator.js";
-import { SESSION_COOKIE_NAME } from "../functions/sessionCookie.js";
+import { getSessionCookieName } from "../functions/sessionCookie.js";
+import { getAccountById } from "../models/auth.js";
 
-export const authenticate = (req, res, next) => {
-  const cookieToken = req.cookies?.[SESSION_COOKIE_NAME];
-  const authHeader = req.headers.authorization;
-  const headerToken =
-    authHeader && authHeader.startsWith("Bearer ")
-      ? authHeader.slice("Bearer ".length)
-      : null;
-
-  // Cookie sessions are the default; the bearer fallback keeps older clients
-  // working while they migrate.
-  const token = cookieToken || headerToken;
+export const authenticate = async (req, res, next) => {
+  const token = req.cookies?.[getSessionCookieName()];
 
   if (!token) {
     return res.status(401).json({ message: "No session provided" });
   }
 
+  let decoded;
+
   try {
-    const decoded = verifyToken(token);
-    req.user = decoded;
-    next();
+    decoded = verifyToken(token);
   } catch (error) {
     if (error.name === "TokenExpiredError") {
       return res
@@ -29,6 +21,35 @@ export const authenticate = (req, res, next) => {
     }
     return res.status(401).json({ message: "Invalid token" });
   }
+
+  // Tokens issued after the token_version migration carry a `tv` claim.
+  // Re-check it against the database so password resets and forced logouts
+  // invalidate existing sessions before the JWT expires.
+  if (decoded.tv !== undefined) {
+    try {
+      const account = await getAccountById(decoded.user_id);
+
+      if (!account || account.account_status !== "active") {
+        return res.status(401).json({ message: "Session is no longer valid" });
+      }
+
+      const currentVersion = Number(account.token_version ?? 0);
+
+      if (Number(decoded.tv) !== currentVersion) {
+        return res.status(401).json({ message: "Session is no longer valid" });
+      }
+
+      // Use the current role so role changes take effect without re-login.
+      decoded.role = account.role;
+    } catch (error) {
+      console.error("Session validation failed:", error);
+
+      return res.status(500).json({ message: "Failed to validate session" });
+    }
+  }
+
+  req.user = decoded;
+  next();
 };
 
 export const authorize = (...allowedRoles) => {

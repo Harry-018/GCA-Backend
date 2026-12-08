@@ -11,7 +11,7 @@ export const getParents = async (req, res) => {
     res.status(200).json(result);
   } catch (error) {
     console.error("Error getting parents:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -35,8 +35,7 @@ export const getParentInfoByUserId = async (req, res) => {
     console.error("getParentInfoByUserId error:", error);
 
     return res.status(500).json({
-      message: "Failed to retrieve parent information.",
-    });
+      message: "Failed to retrieve parent information." });
   }
 };
 
@@ -85,8 +84,7 @@ export const editParentInfo = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to update parent information.",
-    });
+      message: "Unable to update parent information." });
   }
 };
 
@@ -115,8 +113,7 @@ export const getParentDashboardStudents = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to retrieve parent dashboard students.",
-    });
+      message: "Unable to retrieve parent dashboard students." });
   }
 };
 
@@ -143,8 +140,7 @@ export const getParentAnnouncements = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to retrieve parent announcements.",
-    });
+      message: "Unable to retrieve parent announcements." });
   }
 };
 
@@ -187,8 +183,7 @@ export const getStudentSubjects = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to retrieve student subjects.",
-    });
+      message: "Unable to retrieve student subjects." });
   }
 };
 
@@ -246,8 +241,7 @@ export const getStudentSubjectGrades = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to retrieve student subject grades.",
-    });
+      message: "Unable to retrieve student subject grades." });
   }
 };
 
@@ -300,7 +294,6 @@ export const getStudentTeacherRemarks = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to retrieve student teacher remarks.",
-    });
+      message: "Unable to retrieve student teacher remarks." });
   }
 };

@@ -25,9 +25,7 @@ export const createAccountInvitation = async (req, res) => {
       console.error("EMAIL ERROR:", emailError);
 
       return res.status(500).json({
-        message: "Invitation created, but email failed.",
-        error: emailError.message,
-      });
+        message: "Invitation created, but email failed." });
     }
 
     return res.status(201).json({
@@ -43,8 +41,7 @@ export const createAccountInvitation = async (req, res) => {
     console.error("INVITATION ERROR:", error);
 
     return res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -94,8 +91,7 @@ export const verifyAccountInvitation = async (req, res) => {
     console.error("Error verifying account invitation:", error);
 
     return res.status(500).json({
-      message: "Failed to verify account activation invitation.",
-    });
+      message: "Failed to verify account activation invitation." });
   }
 };
 
@@ -147,7 +143,6 @@ export const activateAccount = async (req, res) => {
     }
 
     return res.status(500).json({
-      message: "Failed to activate account.",
-    });
+      message: "Failed to activate account." });
   }
 };

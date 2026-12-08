@@ -28,8 +28,7 @@ export const createRegistrationInvitation = async (req, res) => {
     console.error("Error creating teacher registration invitation:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -45,8 +44,7 @@ export const submitTeacherRegistration = async (req, res) => {
     console.error("Error submitting teacher registration:", error);
 
     return res.status(500).json({
-      message: "Failed to submit teacher registration.",
-    });
+      message: "Failed to submit teacher registration." });
   }
 };
 
@@ -90,7 +88,6 @@ export const verifyRegistrationInvitation = async (req, res) => {
     console.error("Error verifying teacher registration invitation:", error);
 
     return res.status(500).json({
-      message: "Failed to verify registration invitation.",
-    });
+      message: "Failed to verify registration invitation." });
   }
 };

@@ -12,7 +12,7 @@ export const getPaymentOptions = async (req, res) => {
 
     res.status(200).json({ data: options });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -28,7 +28,7 @@ export const editPaymentOption = async (req, res) => {
     if (error.message === "Payment option not found") {
       return res.status(404).json({ message: error.message });
     }
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -38,7 +38,7 @@ export const getFeesInGradeLevels = async (req, res) => {
 
     res.status(200).json({ data: getfees });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -50,7 +50,7 @@ export const getPaymentOptionsInGradeLevels = async (req, res) => {
 
     res.status(200).json({ data: getoptions });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -89,7 +89,7 @@ export const addFeesPaymentInGradeLevel = async (req, res) => {
 
     res.status(201).json({ data: addFees });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -131,7 +131,7 @@ export const editGradeLevelFees = async (req, res) => {
     ) {
       return res.status(404).json({ message: error.message });
     }
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -152,6 +152,6 @@ export const deleteGradeLevelFees = async (req, res) => {
     ) {
       return res.status(404).json({ message: error.message });
     }
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };

@@ -109,7 +109,7 @@ export const getAdviserTeachers = async (req, res) => {
     res.status(200).json({ data: teachers });
   } catch (error) {
     console.error("Failed to get adviser teachers:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 export const getSectionsByGradeLevel = async (req, res) => {
@@ -123,7 +123,7 @@ export const getSectionsByGradeLevel = async (req, res) => {
     console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to get sections.", error: error.message });
+      .json({ message: "Failed to get sections." });
   }
 };
 export const getSectionDetails = async (req, res) => {
@@ -134,9 +134,7 @@ export const getSectionDetails = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({
-      message: "Failed to get section details.",
-      error: error.message,
-    });
+      message: "Failed to get section details." });
   }
 };
 
@@ -244,9 +242,7 @@ export const searchStudentsForSection = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({
-      message: "Failed to search students for section.",
-      error: error.message,
-    });
+      message: "Failed to search students for section." });
   }
 };
 

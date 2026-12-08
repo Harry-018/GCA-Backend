@@ -1,13 +1,20 @@
 import * as auth from "../models/auth.js";
 import { generateToken } from "../functions/tokenGenerator.js";
 import {
-  SESSION_COOKIE_NAME,
+  getSessionCookieName,
   SESSION_DURATION_MS,
   sessionCookieOptions,
   clearSessionCookieOptions,
 } from "../functions/sessionCookie.js";
 import { comparePassword } from "../functions/passwordHashing.js";
 import { logAdminActivity } from "../models/activityLogsModel.js";
+
+const toPublicUser = (account) => ({
+  user_id: account.user_id,
+  email: account.email,
+  role: account.role,
+  full_name: `${account.first_name} ${account.last_name}`,
+});
 
 export const authenticateUser = async (req, res) => {
   try {
@@ -47,36 +54,62 @@ export const authenticateUser = async (req, res) => {
       });
     }
 
+    const tokenPayload = {
+      user_id: account.user_id,
+      role: account.role,
+    };
+
+    // Only include the version once the column exists, so deployments that have
+    // not run the migration keep working with pre-migration tokens.
+    if (account.token_version !== undefined && account.token_version !== null) {
+      tokenPayload.tv = Number(account.token_version);
+    }
+
     const token = generateToken(
-      {
-        user_id: account.user_id,
-        role: account.role,
-      },
+      tokenPayload,
       Math.floor(SESSION_DURATION_MS / 1000),
     );
 
-    res.cookie(SESSION_COOKIE_NAME, token, sessionCookieOptions());
+    res.cookie(getSessionCookieName(), token, sessionCookieOptions());
 
     res.status(200).json({
       message: "success login",
       data: {
-        user: {
-          user_id: account.user_id,
-          email: account.email,
-          role: account.role,
-          full_name: `${account.first_name} ${account.last_name}`,
-        },
+        user: toPublicUser(account),
       },
     });
   } catch (error) {
+    console.error("Login failed:", error);
+
     res.status(500).json({
-      message: error.message,
+      message: "Internal server error" });
+  }
+};
+
+// Used by the frontend on load to replace the persisted user hint with the
+// current database state. The cookie is the only source of truth.
+export const getCurrentUser = async (req, res) => {
+  try {
+    const account = await auth.getAccountById(req.user.user_id);
+
+    if (!account || account.account_status !== "active") {
+      return res.status(401).json({ message: "Session is no longer valid" });
+    }
+
+    res.status(200).json({
+      data: {
+        user: toPublicUser(account),
+      },
     });
+  } catch (error) {
+    console.error("Failed to load current user:", error);
+
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
 export const logoutUser = (req, res) => {
-  res.clearCookie(SESSION_COOKIE_NAME, clearSessionCookieOptions());
+  res.clearCookie(getSessionCookieName(), clearSessionCookieOptions());
 
   res.status(200).json({ message: "success logout" });
 };

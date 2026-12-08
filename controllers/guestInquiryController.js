@@ -22,8 +22,7 @@ export const getInquiries = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Failed to retrieve inquiries.",
-    });
+      message: "Failed to retrieve inquiries." });
   }
 };
 // Guest: Submit inquiry
@@ -61,8 +60,7 @@ export const createInquiry = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Failed to submit inquiry.",
-    });
+      message: "Failed to submit inquiry." });
   }
 };
 
@@ -127,8 +125,7 @@ export const replyToInquiry = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Failed to reply to inquiry.",
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -154,7 +151,6 @@ export const markInquiryAsRead = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Failed to mark inquiry as read.",
-    });
+      message: "Failed to mark inquiry as read." });
   }
 };

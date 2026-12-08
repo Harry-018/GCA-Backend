@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
+import helmet from "helmet";
 import ev from "./routes/verificationRoutes.js";
 import pe from "./routes/preEnrollmentRoutes.js";
 import auth from "./routes/authRoutes.js";
@@ -25,12 +26,30 @@ import logs from "./routes/activityLogsRoute.js";
 import inq from "./routes/guestInquiryRoute.js";
 import fp from "./routes/forgotPasswordRoute.js";
 import faq from "./routes/faqRoutes.js";
+import { startTuitionReminderScheduler } from "./middleware/tuitionReminderScheduler.js";
+import { createCsrfProtection } from "./middleware/csrfProtection.js";
+import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
 dotenv.config();
+
+startTuitionReminderScheduler();
 
 console.log("Starting server...");
 
 const app = express();
+
+// Standard security headers (CSP, HSTS, X-Frame-Options, nosniff,
+// Referrer-Policy, etc.). The API returns JSON, so the default CSP does not
+// affect application behaviour; it is a second line of defense.
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }),
+);
+
+// The API runs behind a reverse proxy in production. Trust exactly one hop so
+// req.ip and req.protocol reflect the real client/protocol.
+app.set("trust proxy", 1);
 
 const allowedOrigins = (process.env.FRONTEND_URL || "")
   .split(",")
@@ -50,7 +69,10 @@ app.use(
   }),
 );
 
-app.use(express.json());
+app.use(createCsrfProtection(allowedOrigins));
+
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
 
 app.use("/api/auth", auth);
@@ -76,6 +98,9 @@ app.use("/api/activity-logs", logs);
 app.use("/api/inquire", inq);
 app.use("/api/forgot-password", fp);
 app.use("/api/faqs", faq);
+
+app.use(notFound);
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 

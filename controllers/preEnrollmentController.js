@@ -10,7 +10,7 @@ export const createApplication = async (req, res) => {
       count: result.applications.length,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 export const getRecentApplications = async (req, res) => {
@@ -18,7 +18,7 @@ export const getRecentApplications = async (req, res) => {
     const recentApplications = await pe.getRecentApplications();
     res.status(200).json({ data: recentApplications });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 export const getApplications = async (req, res) => {
@@ -41,7 +41,7 @@ export const getApplications = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 export const getApplicant = async (req, res) => {
@@ -49,7 +49,7 @@ export const getApplicant = async (req, res) => {
     const applicant = await pe.getApplicationById(req.params.application_id);
     res.status(200).json({ data: applicant });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 export const approveApplicant = async (req, res) => {
@@ -81,8 +81,7 @@ export const approveApplicant = async (req, res) => {
     console.error("Failed to approve applicant:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -139,8 +138,7 @@ export const bulkApproveApplicants = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -153,8 +151,7 @@ export const getRejectionReasons = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -172,7 +169,7 @@ export const rejectApplicant = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -192,8 +189,7 @@ export const getApprovedApplicants = async (req, res) => {
     console.error("getApprovedApplicants:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -208,7 +204,7 @@ export const enrollApplicant = async (req, res) => {
     );
     res.status(201).json({ message: "Enrolling Successful", data: student });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -230,8 +226,7 @@ export const rejectApprovedApplicant = async (req, res) => {
     console.error("Reject approved applicant error:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
 
@@ -255,7 +250,6 @@ export const rescheduleApprovedApplicant = async (req, res) => {
     console.error("Reschedule approved applicant error:", error);
 
     res.status(500).json({
-      message: error.message,
-    });
+      message: "Internal server error" });
   }
 };
